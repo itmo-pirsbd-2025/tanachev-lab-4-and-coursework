@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package lab.search;
+
+option java_multiple_files = true;
+option java_package = "lab.search.grpc";
+option java_outer_classname = "SearchProto";
+
+message Document {
+  string id = 1;
+  string text = 2;
+}
+
+message IndexRequest {
+  Document doc = 1;
+}
+
+message DeleteRequest {
+  string id = 1;
+}
+
+message JobId {
+  string id = 1;
+}
+
+enum JobStatus {
+  JOB_STATUS_UNSPECIFIED = 0;
+  QUEUED = 1;
+  RUNNING = 2;
+  DONE = 3;
+  FAILED = 4;
+}
+
+message JobInfo {
+  string id = 1;
+  JobStatus status = 2;
+  string error = 3;
+}
+
+message GetJobRequest {
+  string id = 1;
+}
+
+message SearchTextRequest {
+  string query = 1;
+  int32 topK = 2;
+}
+
+message SearchVectorRequest {
+  repeated float vector = 1;
+  int32 topK = 2;
+}
+
+message SearchHybridRequest {
+  string query = 1;
+  repeated float vector = 2;
+  float alpha = 3;  // 0..1, где 1 = только текст
+  int32 topK = 4;
+}
+
+message Hit {
+  string id = 1;
+  float score = 2;
+  string text = 3;
+}
+
+message SearchResponse {
+  repeated Hit hits = 1;
+}
+
+message EmbedRequest { string text = 1; }
+message EmbedResponse { repeated float vector = 1; }
+
+service EmbeddingService {
+  rpc Embed(EmbedRequest) returns (EmbedResponse);
+}
+
+service SearchService {
+  rpc IndexDocument(IndexRequest) returns (JobId);
+  rpc DeleteDocument(DeleteRequest) returns (JobId);
+
+  rpc SearchText(SearchTextRequest) returns (SearchResponse);
+  rpc SearchVector(SearchVectorRequest) returns (SearchResponse);
+  rpc SearchHybrid(SearchHybridRequest) returns (SearchResponse);
+}
+
+service JobService {
+  rpc GetJob(GetJobRequest) returns (JobInfo);
+}
